@@ -43,7 +43,7 @@ export default {
     const days = timeframe === "1d" ? 365 : 30;
     const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     const moexUrl = new URL(
-      `https://iss.moex.com/iss/engines/stock/markets/shares/securities/${symbol}/candles.json`
+      `http://iss.moex.com/iss/engines/stock/markets/shares/securities/${symbol}/candles.json`
     );
     moexUrl.search = new URLSearchParams({
       interval: String(interval),
