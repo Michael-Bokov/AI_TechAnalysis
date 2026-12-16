@@ -26,7 +26,7 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    if (!ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed", { status: 403 });
+    if (!ALLOWED_ORIGINS.has(origin) && !(origin === "" && request.method === "GET" && url.pathname === "/")) return new Response("Origin not allowed", { status: 403 });
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
