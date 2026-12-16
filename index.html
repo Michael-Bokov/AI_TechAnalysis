@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <title>Технический анализ — MOEX</title>
+  <meta name="description" content="Интерактивный график акций Московской биржи с выбором эмитента и таймфрейма.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#101412;--panel:#171c19;--panel2:#1d2420;--line:#29312c;--text:#e9eee9;--muted:#87928a;--green:#a4f07a;--red:#f47772;--mono:"DM Mono",monospace;--sans:Manrope,system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+    .shell{max-width:1440px;margin:auto;padding:0 40px 42px}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.04em;font-size:17px}.brand-mark{width:32px;height:32px;border-radius:10px;background:var(--green);display:grid;place-items:center;color:#14200f;font-size:17px;font-weight:800}
+    .brand span:last-child{color:var(--muted);font-weight:500;letter-spacing:0;font-size:12px;margin-left:4px}.market-status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #a4f07a88}
+    main{padding-top:38px}.eyebrow{font:11px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--green);margin-bottom:10px}.heading-row{display:flex;justify-content:space-between;align-items:end;margin-bottom:28px}h1{font-size:32px;line-height:1.15;letter-spacing:-.055em;margin:0;font-weight:700}.subtitle{color:var(--muted);font-size:13px;margin:9px 0 0}
+    .controls{display:flex;align-items:end;gap:18px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:16px}.control{display:flex;flex-direction:column;gap:9px}.control label{font-size:10px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:700}
+    .ticker-list,.time-list{display:flex;gap:7px}.choice{appearance:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);color:#aab3ac;border-radius:8px;padding:10px 13px;font:600 12px var(--sans);transition:.18s}
+    .choice:hover{border-color:#526257;color:var(--text)}.choice[aria-pressed=true]{color:var(--green);background:#a4f07a12;border-color:#a4f07a70}
+    .divider{height:39px;width:1px;background:var(--line);align-self:center;margin:0 2px}.refresh{margin-left:auto;border:0;border-radius:9px;background:var(--green);color:#15200f;font:800 12px var(--sans);padding:12px 17px;cursor:pointer;display:flex;gap:9px;align-items:center;transition:.18s;white-space:nowrap}.refresh:hover{background:#b8ff91;transform:translateY(-1px)}.refresh:disabled{opacity:.62;cursor:wait;transform:none}.refresh svg{width:14px;height:14px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.chart-head{height:76px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+    .instrument{display:flex;align-items:center;gap:12px}.ticker-badge{height:38px;width:38px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;color:var(--green);font:500 11px var(--mono);border:1px solid var(--line)}.instrument-name{font-size:14px;font-weight:700}.instrument-sub{color:var(--muted);font-size:11px;margin-top:3px}
+    .quote{text-align:right}.price{font:500 19px var(--mono);letter-spacing:-.04em}.change{font:11px var(--mono);color:var(--green);margin-top:4px}.change.down{color:var(--red)}
+    .chart-meta{height:42px;padding:0 22px;display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--line);color:var(--muted);font:10px var(--mono)}.chart-meta b{color:#d7ded8;font-weight:400}.chart-wrap{height:440px;padding:13px 15px 4px;position:relative}.chart{width:100%;height:100%}
+    .chart-status{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}.chart-status.hidden{display:none}.spinner{width:15px;height:15px;border:2px solid #536054;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;margin-right:10px}@keyframes spin{to{transform:rotate(360deg)}}
+    .foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:10px;padding:14px 3px}.source{display:flex;align-items:center;gap:7px}.source-mark{color:var(--green);font-size:14px}
+    @media(max-width:850px){.shell{padding:0 22px 30px}.controls{align-items:stretch;flex-wrap:wrap;gap:14px}.control{flex:1 1 auto}.divider{display:none}.refresh{margin-left:0;align-self:end}.ticker-list,.time-list{flex-wrap:wrap}.chart-wrap{height:360px}}
+    @media(max-width:560px){.shell{padding:0 14px 24px}.topbar{height:64px}.market-status{font-size:0}.heading-row{margin-bottom:20px}h1{font-size:27px}.controls{padding:14px}.control{width:100%}.refresh{width:100%;justify-content:center}.chart-head{padding:0 14px;height:68px}.chart-meta{padding:0 14px;gap:12px;overflow:auto;white-space:nowrap}.chart-wrap{height:310px;padding:8px 4px}.foot{gap:10px;align-items:flex-start;line-height:1.5}.foot span:last-child{text-align:right}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">↗</div><div>MOEX<span> / TECHNICAL ANALYSIS</span></div></div>
+    <div class="market-status"><i class="dot"></i><span>Данные Московской биржи</span></div>
+  </header>
+  <main>
+    <div class="heading-row"><div><div class="eyebrow">РЫНОК АКЦИЙ · MOEX</div><h1>Технический анализ</h1><p class="subtitle">Изучайте динамику эмитентов на выбранном интервале</p></div></div>
+    <section class="controls" aria-label="Параметры графика">
+      <div class="control"><label>Эмитент</label><div class="ticker-list" id="tickers">
+        <button class="choice" data-ticker="SBER" data-name="Сбербанк" aria-pressed="true">SBER</button><button class="choice" data-ticker="LKOH" data-name="ЛУКОЙЛ" aria-pressed="false">LKOH</button><button class="choice" data-ticker="GAZP" data-name="Газпром" aria-pressed="false">GAZP</button><button class="choice" data-ticker="YDEX" data-name="Яндекс" aria-pressed="false">YDEX</button><button class="choice" data-ticker="GMKN" data-name="Норникель" aria-pressed="false">GMKN</button>
+      </div></div>
+      <div class="divider"></div>
+      <div class="control"><label>Таймфрейм</label><div class="time-list" id="timeframes">
+        <button class="choice" data-frame="5m" aria-pressed="false">5 мин</button><button class="choice" data-frame="15m" aria-pressed="true">15 мин</button><button class="choice" data-frame="1h" aria-pressed="false">1 час</button><button class="choice" data-frame="1d" aria-pressed="false">1 день</button>
+      </div></div>
+      <button class="refresh" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.4 8A6.7 6.7 0 0 0 4.7 5.2L3.3 7M3.3 7V3.8M3.3 7h3.2M3.6 12a6.7 6.7 0 0 0 11.7 2.8l1.4-1.8m0 0v3.2m0-3.2h-3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Обновить график</button>
+    </section>
+    <section class="card" aria-label="График котировок">
+      <div class="chart-head"><div class="instrument"><div class="ticker-badge" id="badge">SBER</div><div><div class="instrument-name" id="name">Сбербанк</div><div class="instrument-sub">Акции обыкновенные · TQBR</div></div></div><div class="quote"><div class="price" id="price">—</div><div class="change" id="change">Загрузка котировок</div></div></div>
+      <div class="chart-meta"><span>O <b id="open">—</b></span><span>H <b id="high">—</b></span><span>L <b id="low">—</b></span><span>C <b id="close">—</b></span><span>ОБЪЁМ <b id="volume">—</b></span></div>
+      <div class="chart-wrap"><div id="chart" class="chart"></div><div class="chart-status" id="status"><span>Подключение к MOEX ISS…</span></div></div>
+    </section>
+    <div class="foot"><div class="source"><span class="source-mark">↗</span> Источник котировок: MOEX ISS</div><span>Данные предоставляются Московской биржей</span></div>
+  </main>
+</div>
+<script>
+(() => {
+  const chartEl=document.getElementById('chart'),statusEl=document.getElementById('status');
+  let chart=null,candleSeries=null,volumeSeries=null,selectedTicker='SBER',selectedName='Сбербанк',selectedFrame='15m',lastAppliedTicker='SBER',lastAppliedFrame='15m';
+  const frameLabels={'5m':'5 мин','15m':'15 мин','1h':'1 час','1d':'1 день'};
+  const fmt=n=>Number(n).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function initChart(){if(!window.LightweightCharts){statusEl.textContent='Не удалось загрузить библиотеку графика';return}chart=LightweightCharts.createChart(chartEl,{width:chartEl.clientWidth,height:chartEl.clientHeight,layout:{background:{color:'#171c19'},textColor:'#87928a',fontFamily:'DM Mono, monospace',fontSize:10},grid:{vertLines:{color:'#222a25'},horzLines:{color:'#222a25'}},rightPriceScale:{borderColor:'#29312c'},timeScale:{borderColor:'#29312c',timeVisible:true,secondsVisible:false},crosshair:{vertLine:{color:'#526457',labelBackgroundColor:'#344238'},horzLine:{color:'#526457',labelBackgroundColor:'#344238'}}});candleSeries=chart.addCandlestickSeries({upColor:'#a4f07a',downColor:'#f47772',borderUpColor:'#a4f07a',borderDownColor:'#f47772',wickUpColor:'#a4f07a',wickDownColor:'#f47772'});volumeSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'volume',color:'#a4f07a66'});chart.priceScale('volume').applyOptions({scaleMargins:{top:.84,bottom:0},visible:false});chart.timeScale().fitContent();new ResizeObserver(()=>chart.applyOptions({width:chartEl.clientWidth,height:chartEl.clientHeight})).observe(chartEl)}
+  function showStatus(text,loading=false){statusEl.innerHTML=loading?'<span style="display:flex;align-items:center"><i class="spinner"></i>'+text+'</span>':text;statusEl.classList.remove('hidden')}
+  async function load(){if(!chart)initChart();if(!candleSeries)return;lastAppliedTicker=selectedTicker;lastAppliedFrame=selectedFrame;document.getElementById('badge').textContent=selectedTicker;document.getElementById('name').textContent=selectedName;document.getElementById('refresh').disabled=true;showStatus('Загружаем котировки…',true);
+    try{const base=selectedFrame==='1h'?60:selectedFrame==='1d'?24:1;const days=selectedFrame==='1d'?365:30;const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const url='https://iss.moex.com/iss/engines/stock/markets/shares/securities/'+encodeURIComponent(selectedTicker)+'/candles.json?interval='+base+'&from='+from+'&iss.meta=off&iss.only=candles&candles.columns=begin,open,high,low,close,volume';const res=await fetch(url);if(!res.ok)throw Error('Сервер MOEX ответил '+res.status);const json=await res.json();const block=json.candles;if(!block||!block.data||!block.data.length)throw Error('Для выбранного эмитента пока нет свечей. Попробуйте позже.');const ix=Object.fromEntries(block.columns.map((c,i)=>[c,i]));let rows=block.data.map(r=>({time:Math.floor(new Date(r[ix.begin]+'Z').getTime()/1000),open:+r[ix.open],high:+r[ix.high],low:+r[ix.low],close:+r[ix.close],volume:+r[ix.volume]})).filter(r=>Number.isFinite(r.time)&&Number.isFinite(r.close));
+      if(selectedFrame==='5m'||selectedFrame==='15m'){const seconds=selectedFrame==='5m'?300:900;const grouped=new Map();for(const r of rows){const t=Math.floor(r.time/seconds)*seconds;const c=grouped.get(t);if(c){c.high=Math.max(c.high,r.high);c.low=Math.min(c.low,r.low);c.close=r.close;c.volume+=r.volume}else grouped.set(t,{...r,time:t})}rows=[...grouped.values()]}
+      candleSeries.setData(rows);volumeSeries.setData(rows.map(r=>({time:r.time,value:r.volume,color:r.close>=r.open?'#a4f07a40':'#f4777240'})));chart.timeScale().fitContent();statusEl.classList.add('hidden');const last=rows.at(-1),prev=rows.at(-2);document.getElementById('price').textContent=fmt(last.close)+' ₽';const pct=prev?(last.close/prev.close-1)*100:0;const ch=document.getElementById('change');ch.textContent=(pct>=0?'+':'')+pct.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+'% · '+frameLabels[selectedFrame];ch.classList.toggle('down',pct<0);document.getElementById('open').textContent=fmt(last.open);document.getElementById('high').textContent=fmt(last.high);document.getElementById('low').textContent=fmt(last.low);document.getElementById('close').textContent=fmt(last.close);document.getElementById('volume').textContent=last.volume.toLocaleString('ru-RU',{maximumFractionDigits:0});
+    }catch(err){console.error(err);candleSeries.setData([]);volumeSeries.setData([]);document.getElementById('price').textContent='—';document.getElementById('change').textContent='Нет данных';showStatus(err.message.includes('Failed to fetch')?'Не удалось подключиться к MOEX ISS. Проверьте соединение и повторите попытку.':err.message)}finally{document.getElementById('refresh').disabled=false}}
+  document.getElementById('tickers').addEventListener('click',e=>{const b=e.target.closest('[data-ticker]');if(!b)return;selectedTicker=b.dataset.ticker;selectedName=b.dataset.name;document.querySelectorAll('#tickers .choice').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  document.getElementById('timeframes').addEventListener('click',e=>{const b=e.target.closest('[data-frame]');if(!b)return;selectedFrame=b.dataset.frame;document.querySelectorAll('#timeframes .choice').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  document.getElementById('refresh').addEventListener('click',load);window.addEventListener('load',load);
+})();
+</script>
+</body>
+</html>
